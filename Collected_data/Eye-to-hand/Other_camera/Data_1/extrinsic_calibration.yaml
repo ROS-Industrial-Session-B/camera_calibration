@@ -1,0 +1,34 @@
+static_camera: true
+homography_threshold: 2.0
+
+intrinsics:
+  fx: 604.5679931640625
+  fy: 604.0867309570312
+  cx: 327.3840026855469
+  cy: 253.43618774414062
+
+target_finder:
+  type: CharucoGridTargetFinder
+  rows: 10
+  cols: 6
+  chessboard_dim: 0.0275
+  aruco_marker_dim: 0.0213
+  dictionary: 2  # DICT_4X4_250
+
+camera_mount_to_camera_guess:
+  x: -0.18
+  y: 0.9400
+  z: 0.680
+  qx: 0.000
+  qy: 0.818
+  qz: -0.575
+  qw: 0.000
+
+target_mount_to_target_guess:
+  x: 0.05
+  y: -0.10
+  z: 0.01
+  qx: 0.0
+  qy: 1.0
+  qz: 0.0
+  qw: 0.0

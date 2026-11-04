@@ -1,0 +1,5 @@
+camera_3:
+  parent_link: base_link
+  child_link: camera_3_bottom_screw_frame
+  xyz: [-0.553780, -0.319520, 1.101417]
+  rpy: [-0.008176495938, 1.064604987803, 1.496079998263]

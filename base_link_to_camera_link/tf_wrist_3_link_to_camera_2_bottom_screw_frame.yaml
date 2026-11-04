@@ -1,0 +1,5 @@
+camera_2:
+  parent_link: wrist_3_link
+  child_link: camera_2_bottom_screw_frame
+  xyz: [0.031244, 0.032677, 0.015608]
+  rpy: [0.548566408568, -1.484982819609, -2.925383651832]
