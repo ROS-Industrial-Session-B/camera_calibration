@@ -22,7 +22,7 @@ Before you start, make sure these repositories are present in your workspace `sr
 
 ```bash
 cd <workspace>
-vcs import src < src/industrial_calibration_ros2/dependencies.repos
+vcs import src < src/camera_calibration/calibration_dependencies.repos
 rosdep install --from-paths src -iry
 
 # Build
@@ -115,35 +115,45 @@ ros2 launch realsense2_camera rs_launch.py \
 
 ### 4.1 data_collection.launch.xml Configuration
 
-Before collecting observations, confirm that the image topic configured in the calibration launch file matches your RealSense topics.
+The launch file `data_collection.launch.xml` (package `industrial_calibration_ros2`) takes two "mount" frames:
 
-- The default expected topic is usually `/camera/color/image_raw`.
-- If your driver publishes under a different namespace (for example `/camera/camera/color/image_raw`), update the default `<arg name="image_topic">` value in `data_collection.launch.xml` from the package `industrial_calibration_ros2`.
+- `camera_mount_frame`: the frame the **camera** is rigidly attached to.
+- `target_mount_frame`: the frame the **ChArUco target** is rigidly attached to.
 
-Helpful commands:
+With `static_camera:=true` the data collector records `camera_mount_frame` → `target_mount_frame` for every observation; with `static_camera:=false` it records `target_mount_frame` → `camera_mount_frame`. In both cases this must be the robot pose (`base_link` → last link). If the two mount frames are swapped, every recorded pose is inverted and the calibration result is wrong.
+
+| Argument | <span style="color:#0B5394"><strong>Eye-to-Hand</strong></span> | <span style="color:#38761D"><strong>Eye-in-Hand</strong></span> |
+| --- | --- | --- |
+| `static_camera` | `true` | `false` |
+| `camera_mount_frame` | `base_link` | last robot link |
+| `target_mount_frame` | last robot link | `base_link` |
+| `camera_frame` | camera optical frame, e.g. `camera_3_color_optical_frame` | camera optical frame, e.g. `camera_2_color_optical_frame` |
+| `image_topic` | e.g. `/camera/camera_3/color/image_raw` | e.g. `/camera/camera_2/color/image_raw` |
+
+The last robot link is `wrist_3_link` for the <span style="color:purple"><strong>UR5e</strong></span> and `link6` for the <span style="color:orange"><strong>Igus rebel</strong></span>.
+
+The default values in `data_collection.launch.xml` are set for **Eye-to-Hand with camera 3 on the UR5e**:
+
+```xml
+<arg name="target_mount_frame" default="wrist_3_link"/>
+<arg name="target_frame" default="cal_target_frame"/>
+<arg name="camera_mount_frame" default="base_link"/>
+<arg name="camera_frame" default="camera_3_color_optical_frame"/>
+<arg name="image_topic" default="/camera/camera_3/color/image_raw"/>
+<arg name="static_camera" default="true"/>
+```
+
+For any other setup, override the arguments on the command line instead of editing the file (see 4.2).
+
+Confirm that the image topic and optical frame match your RealSense driver (with `camera_name:=camera_3` the topics are under `/camera/camera_3/` and the frames are prefixed with `camera_3_`):
 
 ```bash
 ros2 topic list | grep -E "image_raw|image_rect"
-ros2 topic echo --once /camera/camera/color/camera_info
+ros2 topic echo --once /camera/camera_3/color/camera_info
+ros2 run tf2_ros tf2_echo camera_3_link camera_3_color_optical_frame
 ```
 
-
-Verify that the camera optical frame is correct:
-```xml
-  <arg name="camera_frame" default="camera_3_color_optical_frame"/>
-```
-
-You have to confirm also that the `camera_mount_frame` argument matches the correct TF frame in your robot setup. This is typically the last link of the robot arm (for example `wrist_3_link` for UR5e or `link6` for Igus rebel).
-
-<span style="color:purple"><strong>UR5e</strong></span>
-```xml
-<arg name="camera_mount_frame" default="wrist_3_link"/>
-```
-
-<span style="color:orange"><strong>Igus rebel</strong></span>
-```xml
-<arg name="camera_mount_frame" default="link6"/>
-```
+The `target_detector_config.yaml` used by the detector node should describe the same printed board as `target_finder` in `extrinsic_calibration.yaml` (4.6).
 
 ---
 
@@ -152,6 +162,30 @@ You have to confirm also that the `camera_mount_frame` argument matches the corr
 ```bash
 source install/setup.bash
 ros2 launch industrial_calibration_ros data_collection.launch.xml
+```
+
+The install space keeps its own copy of the launch file: after editing it, run `colcon build --packages-select industrial_calibration_ros` again.
+
+To override the defaults without editing the file:
+
+<span style="color:#0B5394"><strong>Eye-to-Hand</strong></span> (fixed camera 3, target on the UR5e)
+```bash
+ros2 launch industrial_calibration_ros data_collection.launch.xml \
+  static_camera:=true \
+  camera_mount_frame:=base_link \
+  target_mount_frame:=wrist_3_link \
+  camera_frame:=camera_3_color_optical_frame \
+  image_topic:=/camera/camera_3/color/image_raw
+```
+
+<span style="color:#38761D"><strong>Eye-in-Hand</strong></span> (camera 2 on the UR5e, fixed target)
+```bash
+ros2 launch industrial_calibration_ros data_collection.launch.xml \
+  static_camera:=false \
+  camera_mount_frame:=wrist_3_link \
+  target_mount_frame:=base_link \
+  camera_frame:=camera_2_color_optical_frame \
+  image_topic:=/camera/camera_2/color/image_raw
 ```
 ---
 
